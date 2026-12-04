@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info: {title: SMS Provider API, version: 1.0.0}
+servers:
+  - url: https://sms.example
+paths:
+  /messages:
+    post:
+      operationId: sendSms
+      x-scenarios: [S3, S4, S5]
+      parameters:
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, text]
+              properties:
+                phone: {type: string, pattern: "^\\+[1-9][0-9]{7,14}$"}
+                text: {type: string, maxLength: 1000}
+      responses:
+        "202": {description: Сообщение принято, content: {application/json: {schema: {$ref: "#/components/schemas/MessageStatus"}}}}
+        "400": {description: Некорректный запрос}
+        "409": {description: Ключ идемпотентности использован с другим запросом}
+        "429": {description: Превышен лимит запросов}
+        "500": {description: Ошибка провайдера}
+        "503": {description: Провайдер временно недоступен}
+  /messages/{messageId}:
+    get:
+      operationId: getSmsStatus
+      x-scenarios: [S5]
+      parameters:
+        - {in: path, name: messageId, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Состояние сообщения, content: {application/json: {schema: {$ref: "#/components/schemas/MessageStatus"}}}}
+        "404": {description: Сообщение не найдено}
+        "503": {description: Провайдер временно недоступен}
+components:
+  schemas:
+    MessageStatus:
+      type: object
+      required: [messageId, status]
+      properties:
+        messageId: {type: string}
+        status: {type: string, enum: [accepted, delivered, failed]}

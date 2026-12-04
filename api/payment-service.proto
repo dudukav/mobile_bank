@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package mobilebank.payment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service PaymentService {
+  // x-scenarios: S4
+  // errors: INVALID_ARGUMENT, PERMISSION_DENIED, FAILED_PRECONDITION, ALREADY_EXISTS, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc CreatePayment(CreatePaymentRequest) returns (Payment);
+  // x-scenarios: S4
+  // errors: INVALID_ARGUMENT, PERMISSION_DENIED, NOT_FOUND, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc GetPayment(GetPaymentRequest) returns (Payment);
+}
+
+message Money {
+  int64 amount_minor = 1;
+  string currency = 2;
+}
+
+message CreatePaymentRequest {
+  string customer_id = 1;
+  string idempotency_key = 2;
+  string source_account_id = 3;
+  string provider_id = 4;
+  string customer_reference = 5;
+  Money money = 6;
+  string confirmation_token = 7;
+}
+
+message GetPaymentRequest {
+  string customer_id = 1;
+  string payment_id = 2;
+}
+
+message Payment {
+  string payment_id = 1;
+  string status = 2;
+  Money money = 3;
+  google.protobuf.Timestamp created_at = 4;
+  string rejection_reason = 5;
+}

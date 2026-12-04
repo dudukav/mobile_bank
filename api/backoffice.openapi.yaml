@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info: {title: Mobile Bank Backoffice API, version: 1.0.0}
+servers:
+  - url: https://backoffice.bank.example
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/support/operations/{operationId}:
+    get:
+      operationId: getOperationForSupport
+      x-scenarios: [S3, S4]
+      parameters:
+        - {in: path, name: operationId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Состояние операции, content: {application/json: {schema: {$ref: "#/components/schemas/Operation"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+  /api/v1/antifraud/reviews/{reviewId}:
+    get:
+      operationId: getManualReview
+      x-scenarios: [S3, S4]
+      parameters:
+        - {in: path, name: reviewId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Проверка, content: {application/json: {schema: {$ref: "#/components/schemas/Review"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/v1/antifraud/reviews/{reviewId}/decision:
+    post:
+      operationId: completeManualReview
+      x-scenarios: [S3, S4]
+      parameters:
+        - {in: path, name: reviewId, required: true, schema: {type: string, format: uuid}}
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [allow, deny]}
+                comment: {type: string, maxLength: 1000}
+      responses:
+        "200": {description: Решение сохранено, content: {application/json: {schema: {$ref: "#/components/schemas/Review"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Operation:
+      type: object
+      required: [operationId, type, status, customerId, createdAt]
+      properties:
+        operationId: {type: string, format: uuid}
+        type: {type: string, enum: [transfer, payment]}
+        status: {type: string, enum: [pending, completed, rejected]}
+        customerId: {type: string, format: uuid}
+        createdAt: {type: string, format: date-time}
+    Review:
+      type: object
+      required: [reviewId, operationId, status, createdAt]
+      properties:
+        reviewId: {type: string, format: uuid}
+        operationId: {type: string, format: uuid}
+        status: {type: string, enum: [pending, allowed, denied]}
+        createdAt: {type: string, format: date-time}
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+  responses:
+    BadRequest: {description: Некорректный запрос, content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+    Unauthorized: {description: Требуется авторизация, content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+    Forbidden: {description: Недостаточно прав, content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+    NotFound: {description: Объект не найден, content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+    Conflict: {description: Решение уже принято или ключ использован повторно, content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+    Unavailable: {description: Сервис временно недоступен, content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}

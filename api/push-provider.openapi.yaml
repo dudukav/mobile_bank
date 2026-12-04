@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info: {title: Push Provider API, version: 1.0.0}
+servers:
+  - url: https://push.example
+paths:
+  /messages:
+    post:
+      operationId: sendPush
+      x-scenarios: [S3, S4, S5]
+      parameters:
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceToken, title, body]
+              properties:
+                deviceToken: {type: string, maxLength: 4096}
+                title: {type: string, maxLength: 128}
+                body: {type: string, maxLength: 1000}
+      responses:
+        "202": {description: Сообщение принято, content: {application/json: {schema: {$ref: "#/components/schemas/MessageStatus"}}}}
+        "400": {description: Некорректный запрос}
+        "404": {description: Токен устройства не найден}
+        "409": {description: Ключ идемпотентности использован с другим запросом}
+        "429": {description: Превышен лимит запросов}
+        "500": {description: Ошибка провайдера}
+        "503": {description: Провайдер временно недоступен}
+  /messages/{messageId}:
+    get:
+      operationId: getPushStatus
+      x-scenarios: [S5]
+      parameters:
+        - {in: path, name: messageId, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Состояние сообщения, content: {application/json: {schema: {$ref: "#/components/schemas/MessageStatus"}}}}
+        "404": {description: Сообщение не найдено}
+        "503": {description: Провайдер временно недоступен}
+components:
+  schemas:
+    MessageStatus:
+      type: object
+      required: [messageId, status]
+      properties:
+        messageId: {type: string}
+        status: {type: string, enum: [accepted, delivered, failed]}

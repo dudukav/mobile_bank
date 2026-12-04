@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info: {title: Service Provider API, version: 1.0.0}
+servers:
+  - url: https://provider.example
+paths:
+  /payments:
+    post:
+      operationId: payService
+      x-scenarios: [S4]
+      parameters:
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProviderPaymentRequest"}
+      responses:
+        "200": {description: Оплата завершена, content: {application/json: {schema: {$ref: "#/components/schemas/ProviderPayment"}}}}
+        "202": {description: Оплата принята в обработку, content: {application/json: {schema: {$ref: "#/components/schemas/ProviderPayment"}}}}
+        "400": {description: Некорректные реквизиты}
+        "409": {description: Ключ идемпотентности использован с другим запросом}
+        "422": {description: Поставщик отклонил оплату}
+        "429": {description: Превышен лимит запросов}
+        "500": {description: Ошибка поставщика}
+        "503": {description: Поставщик временно недоступен}
+        "504": {description: Превышено время ожидания}
+  /payments/{externalPaymentId}:
+    get:
+      operationId: getProviderPaymentStatus
+      x-scenarios: [S4]
+      parameters:
+        - {in: path, name: externalPaymentId, required: true, schema: {type: string, maxLength: 128}}
+      responses:
+        "200": {description: Состояние оплаты, content: {application/json: {schema: {$ref: "#/components/schemas/ProviderPayment"}}}}
+        "404": {description: Оплата не найдена}
+        "429": {description: Превышен лимит запросов}
+        "503": {description: Поставщик временно недоступен}
+components:
+  schemas:
+    ProviderPaymentRequest:
+      type: object
+      required: [paymentId, customerReference, amountMinor, currency]
+      properties:
+        paymentId: {type: string, format: uuid}
+        customerReference: {type: string, maxLength: 128}
+        amountMinor: {type: integer, format: int64, minimum: 1}
+        currency: {type: string, pattern: "^[A-Z]{3}$"}
+    ProviderPayment:
+      type: object
+      required: [externalPaymentId, status]
+      properties:
+        externalPaymentId: {type: string, maxLength: 128}
+        status: {type: string, enum: [processing, completed, rejected]}
+        rejectionReason: {type: string, maxLength: 256}
