@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package mobilebank.antifraud.v1;
+
+service AntifraudService {
+  // x-scenarios: S3
+  // errors: INVALID_ARGUMENT, FAILED_PRECONDITION, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc AssessTransfer(AssessmentRequest) returns (AssessmentResult);
+  // x-scenarios: S4
+  // errors: INVALID_ARGUMENT, FAILED_PRECONDITION, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc AssessPayment(AssessmentRequest) returns (AssessmentResult);
+  // x-scenarios: S3, S4
+  // errors: INVALID_ARGUMENT, NOT_FOUND, PERMISSION_DENIED, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc GetManualReview(GetManualReviewRequest) returns (ManualReview);
+  // x-scenarios: S3, S4
+  // errors: INVALID_ARGUMENT, NOT_FOUND, PERMISSION_DENIED, ALREADY_EXISTS, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc CompleteManualReview(CompleteManualReviewRequest) returns (ManualReview);
+}
+
+message AssessmentRequest {
+  string operation_id = 1;
+  string customer_id = 2;
+  string counterparty = 3;
+  int64 amount_minor = 4;
+  string currency = 5;
+}
+
+message AssessmentResult {
+  string decision_id = 1;
+  string decision = 2;
+  repeated string matched_rules = 3;
+}
+
+message GetManualReviewRequest {
+  string review_id = 1;
+}
+
+message CompleteManualReviewRequest {
+  string review_id = 1;
+  string employee_id = 2;
+  string idempotency_key = 3;
+  string decision = 4;
+  string comment = 5;
+}
+
+message ManualReview {
+  string review_id = 1;
+  string operation_id = 2;
+  string status = 3;
+}
