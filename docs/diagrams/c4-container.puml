@@ -1,0 +1,116 @@
+@startuml
+title C4 Container — мобильный банк
+
+left to right direction
+scale max 2400 width
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam rectangle {
+  BackgroundColor #E8F0FE
+  BorderColor #4A67A1
+  FontColor #1F2937
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #B59B3B
+}
+skinparam queue {
+  BackgroundColor #FCE8E6
+  BorderColor #B85450
+}
+skinparam cloud {
+  BackgroundColor #F5F5F5
+  BorderColor #666666
+}
+
+actor "Клиент" as P1
+actor "Оператор\nподдержки" as P2
+actor "Антифрод-\nспециалист" as P3
+
+package "Мобильный банк" {
+  package "Клиентские приложения" {
+    rectangle "C01\nМобильное приложение\nSwift / Kotlin" as C01
+    rectangle "C02\nВеб-приложение сотрудников\nReact / TypeScript" as C02
+  }
+
+  package "Точка входа и авторизация" {
+    rectangle "C03\nAPI-шлюз\nEnvoy Gateway\n<<SLO: доступность и p99>>" as C03 #D5E8D4
+    rectangle "C04\nСервис авторизации\nKeycloak" as C04
+  }
+
+  package "Бизнес-сервисы" {
+    rectangle "C05\nФинансовый сервис\nKotlin / Spring Boot" as C05
+    rectangle "C06\nСервис платежей\nKotlin / Spring Boot" as C06
+    rectangle "C07\nАнтифрод-сервис\nKotlin / Spring Boot" as C07
+    rectangle "C08\nСервис истории\nKotlin / Spring Boot\n<<SLO: свежесть истории>>" as C08 #D5E8D4
+    rectangle "C09\nСервис уведомлений\nKotlin / Spring Boot\n<<SLO: доставка>>" as C09 #D5E8D4
+    rectangle "C10\nСервис поддержки\nKotlin / Spring Boot" as C10
+  }
+
+  package "Очередь, кэш и базы данных" {
+    queue "C11\nБрокер сообщений\nApache Kafka" as C11
+    database "C12\nКэш\nRedis Cluster" as C12
+    database "C13\nФинансовая БД\nPostgreSQL\n<<SLO: RPO и атомарность>>" as C13 #D5E8D4
+    database "C14\nОперационная БД\nPostgreSQL" as C14
+    database "C15\nХранилище истории\nClickHouse" as C15
+  }
+}
+
+cloud "E01\nПоставщики услуг" as E01
+cloud "E02\nPush-провайдеры" as E02
+cloud "E03\nSMS-провайдер" as E03
+
+P1 --> C01 : 1. использует
+P2 --> C02 : 2. использует
+P3 --> C02 : 3. использует
+
+C01 --> C04 : 4. авторизация
+C02 --> C04 : 5. авторизация
+C01 --> C03 : 6. клиентские запросы
+C02 --> C03 : 7. запросы сотрудников
+C03 --> C04 : 8. проверка токена
+
+C03 --> C05 : 9. счета и переводы
+C03 --> C06 : 10. платежи
+C03 --> C08 : 11. история
+C03 --> C10 : 12. поиск для поддержки
+C03 --> C07 : 13. ручная проверка
+
+C05 --> C07 : 14. проверка перевода
+C06 --> C07 : 15. проверка платежа
+C06 --> C05 : 16. списание денег
+C06 --> C12 : 17. справочник поставщиков
+C06 --> E01 : 18. проведение оплаты
+
+C04 --> C14 : 19. пользователи и роли
+C04 --> E03 : 20. код подтверждения
+C05 --> C13 : 21. счета и проводки
+C05 ..> C11 : 22. события переводов
+C06 --> C14 : 23. данные платежей
+C06 ..> C11 : 24. события платежей
+C07 --> C14 : 25. правила и решения
+
+C11 ..> C08 : 26. события для истории
+C08 --> C15 : 27. запись и чтение истории
+C11 ..> C09 : 28. задания на уведомление
+C09 --> C14 : 29. журнал доставки
+C09 --> E02 : 30. отправка Push
+C09 --> E03 : 31. отправка SMS
+
+C10 --> C05 : 32. статус перевода
+C10 --> C06 : 33. статус платежа
+C10 --> C14 : 34. аудит действий
+E02 --> C01 : 35. доставка Push
+E03 --> P1 : 36. доставка SMS
+
+legend bottom
+  |= Цвет |= Точка измерения |
+  |<#D5E8D4> | SLO или строгая проверка |
+  | Сплошная стрелка | Синхронный вызов или доставка |
+  | Пунктирная стрелка | Асинхронное событие Kafka |
+endlegend
+
+@enduml

@@ -1,0 +1,13 @@
+environment                   = "dev"
+cluster_host                  = "https://replace-with-dev-cluster-endpoint"
+cluster_ca_certificate_base64 = "replace-with-dev-ca-in-base64"
+load_balancer_ip              = "replace-with-dev-ingress-ip"
+monitoring_values_file        = "monitoring-values-dev.yaml"
+istio_chart_version           = "1.24.2"
+monitoring_chart_version      = "67.9.0"
+gateway_replicas              = 1
+istiod_replicas               = 1
+gateway_cpu_request           = "500m"
+gateway_memory_request        = "512Mi"
+istiod_cpu_request            = "500m"
+istiod_memory_request         = "512Mi"

@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package mobilebank.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service CoreBankingService {
+  // x-scenarios: S1
+  // errors: INVALID_ARGUMENT, PERMISSION_DENIED, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  // x-scenarios: S3
+  // errors: INVALID_ARGUMENT, PERMISSION_DENIED, FAILED_PRECONDITION, ALREADY_EXISTS, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc CreateTransfer(CreateTransferRequest) returns (Transfer);
+  // x-scenarios: S3
+  // errors: INVALID_ARGUMENT, PERMISSION_DENIED, NOT_FOUND, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc GetTransfer(GetTransferRequest) returns (Transfer);
+  // x-scenarios: S4
+  // errors: INVALID_ARGUMENT, FAILED_PRECONDITION, ALREADY_EXISTS, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc ReservePaymentFunds(ReservePaymentFundsRequest) returns (PaymentFundsResult);
+  // x-scenarios: S4
+  // errors: INVALID_ARGUMENT, FAILED_PRECONDITION, NOT_FOUND, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc CompletePaymentFunds(CompletePaymentFundsRequest) returns (PaymentFundsResult);
+  // x-scenarios: S4
+  // errors: INVALID_ARGUMENT, FAILED_PRECONDITION, NOT_FOUND, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc ReleasePaymentFunds(ReleasePaymentFundsRequest) returns (PaymentFundsResult);
+}
+
+message Money {
+  int64 amount_minor = 1;
+  string currency = 2;
+}
+
+message Account {
+  string account_id = 1;
+  string number_masked = 2;
+  Money current_balance = 3;
+  Money available_balance = 4;
+}
+
+message ListAccountsRequest {
+  string customer_id = 1;
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+}
+
+message CreateTransferRequest {
+  string customer_id = 1;
+  string idempotency_key = 2;
+  string source_account_id = 3;
+  string recipient = 4;
+  Money money = 5;
+  string confirmation_token = 6;
+}
+
+message GetTransferRequest {
+  string customer_id = 1;
+  string transfer_id = 2;
+}
+
+message Transfer {
+  string transfer_id = 1;
+  string status = 2;
+  Money money = 3;
+  google.protobuf.Timestamp created_at = 4;
+  string rejection_reason = 5;
+}
+
+message ReservePaymentFundsRequest {
+  string customer_id = 1;
+  string payment_id = 2;
+  string idempotency_key = 3;
+  string source_account_id = 4;
+  Money money = 5;
+  string confirmation_token = 6;
+}
+
+message CompletePaymentFundsRequest {
+  string payment_id = 1;
+  string idempotency_key = 2;
+}
+
+message ReleasePaymentFundsRequest {
+  string payment_id = 1;
+  string idempotency_key = 2;
+  string reason = 3;
+}
+
+message PaymentFundsResult {
+  string payment_id = 1;
+  string status = 2;
+}
