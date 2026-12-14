@@ -1,0 +1,52 @@
+crds:
+  enabled: true
+
+prometheusOperator:
+  enabled: true
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+
+prometheus:
+  enabled: true
+  additionalPodMonitors:
+    - name: istio-sidecars
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: application
+      namespaceSelector:
+        matchNames: [mobile-bank]
+      podMetricsEndpoints:
+        - port: http-envoy-prom
+          path: /stats/prometheus
+          interval: 30s
+  prometheusSpec:
+    replicas: 1
+    retention: 3d
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: 500m, memory: 1Gi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 10Gi
+
+grafana:
+  enabled: false
+
+alertmanager:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: false
+
+kubeStateMetrics:
+  enabled: true
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 200m, memory: 256Mi}

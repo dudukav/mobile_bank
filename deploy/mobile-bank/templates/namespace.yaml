@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.global.namespace }}
+  labels:
+    istio-injection: {{ ternary "enabled" "disabled" .Values.global.istio.enabled | quote }}
+    {{- include "mobile-bank.labels" . | nindent 4 }}

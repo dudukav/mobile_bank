@@ -1,0 +1,140 @@
+nameOverride: ""
+fullnameOverride: ""
+
+global:
+  namespace: mobile-bank
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+  commonLabels: {}
+  topologySpread:
+    enabled: false
+  istio:
+    enabled: true
+    holdApplicationUntilProxyStarts: true
+    terminationDrainDuration: 30s
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
+
+services:
+  staff-web:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/staff-web, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 80
+    metricsPort: 8081
+    profile: dev
+    env: {}
+    probes: {startupPath: /health, readinessPath: /health, livenessPath: /health}
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 250m, memory: 256Mi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  identity-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/identity-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {DATABASE_ROLE: identity}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 500m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  core-banking-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/core-banking-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {DATABASE_ROLE: financial}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 750m, memory: 768Mi}
+      limits: {cpu: 1500m, memory: 1536Mi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  payment-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/payment-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {DATABASE_ROLE: payment}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 500m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  antifraud-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/antifraud-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {DATABASE_ROLE: antifraud}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 500m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  history-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/history-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {KAFKA_CONSUMER_GROUP: history-service}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 750m, memory: 768Mi}
+      limits: {cpu: 1500m, memory: 1536Mi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  notification-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/notification-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {KAFKA_CONSUMER_GROUP: notification-service}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 250m, memory: 384Mi}
+      limits: {cpu: 500m, memory: 768Mi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}
+  support-service:
+    enabled: true
+    image: {repository: registry.example.com/mobile-bank/support-service, tag: "1.0.0"}
+    replicaCount: 1
+    port: 8080
+    servicePort: 8080
+    metricsPort: 8081
+    profile: dev
+    env: {DATABASE_ROLE: support}
+    probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
+    resources:
+      requests: {cpu: 250m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 512Mi}
+    autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, minAvailable: 1}

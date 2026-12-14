@@ -1,0 +1,81 @@
+@startuml
+!include <C4/C4_Deployment>
+
+title C4 Deployment — мобильный банк, prod
+
+LAYOUT_LEFT_RIGHT()
+
+Person(client, "Клиент", "Мобильное приложение")
+Person(employee, "Сотрудник банка", "Веб-приложение")
+
+Deployment_Node(yandex, "Yandex Cloud, ru-central1", "Облачный регион", "Данные остаются на территории страны") {
+  Deployment_Node(network, "VPC mobile-bank-prod", "10.20.0.0/16", "Приватная сеть и три подсети") {
+    Deployment_Node(lb, "Network Load Balancer", "Managed", "Публичный HTTPS, статический IP") {
+    }
+
+    Deployment_Node(k8s, "Managed Kubernetes", "Kubernetes 1.30", "Региональный control plane") {
+      Deployment_Node(zone, "Зона доступности × 3", "По 3 worker-узла", "standard-v3: 8 vCPU, 32 ГиБ") {
+        Container(ingress, "Istio ingress gateway × 1", "Envoy", "TLS и маршрутизация входного трафика")
+        Container(staffWeb, "staff-web × 1", "React", "Интерфейс сотрудников")
+        Container(identity, "identity-service × 2", "Keycloak", "Авторизация и подтверждение операций")
+        Container(core, "core-banking-service × 2–4", "Kotlin / Spring Boot", "Счета, баланс и переводы")
+        Container(payment, "payment-service × 1", "Kotlin / Spring Boot", "Оплата услуг")
+        Container(antifraud, "antifraud-service × 1", "Kotlin / Spring Boot", "Автоматическая и ручная проверка")
+        Container(history, "history-service × 2–3", "Kotlin / Spring Boot", "История и Kafka consumer")
+        Container(notification, "notification-service × 1–2", "Kotlin / Spring Boot", "Push, SMS и Kafka consumer")
+        Container(support, "support-service × 1", "Kotlin / Spring Boot", "Поиск операций для поддержки")
+        Container(istiod, "istiod × 1", "Istio", "Управление service mesh")
+      }
+      Container(prometheus, "Prometheus stack × 1", "Prometheus Operator", "Один pod на worker-узле любой зоны")
+    }
+
+    Deployment_Node(pgFinancial, "Managed PostgreSQL financial", "3 хоста", "12 ТиБ на хост, синхронная репликация") {
+      ContainerDb(financialDb, "Финансовая БД", "PostgreSQL 17", "Счета, проводки, переводы и outbox")
+    }
+    Deployment_Node(pgOperational, "Managed PostgreSQL operational", "3 хоста", "4 ТиБ на хост") {
+      ContainerDb(operationalDb, "Операционная БД", "PostgreSQL 17", "Платежи, антифрод, уведомления и поддержка")
+    }
+    Deployment_Node(clickhouseManaged, "Managed ClickHouse", "3 реплики", "6 ТиБ на хост") {
+      ContainerDb(historyDb, "Хранилище истории", "ClickHouse", "Проекция истории операций")
+    }
+    Deployment_Node(kafkaManaged, "Managed Kafka", "3 брокера", "500 ГиБ на брокер") {
+      ContainerQueue(kafka, "transfer-results и payment-results", "Kafka 3.9", "События финансовых операций")
+    }
+    Deployment_Node(redisManaged, "Managed Redis", "3 хоста", "TLS, восстанавливаемый кэш") {
+      ContainerDb(redis, "Кэш поставщиков", "Redis 7.2", "Справочник поставщиков")
+    }
+  }
+}
+
+System_Ext(provider, "Поставщики услуг", "HTTPS API")
+System_Ext(push, "Push-провайдер", "HTTPS API")
+System_Ext(sms, "SMS-провайдер", "HTTPS API")
+
+Rel(client, lb, "Банковские запросы", "HTTPS")
+Rel(employee, lb, "Запросы поддержки и антифрода", "HTTPS")
+Rel(lb, ingress, "Распределение по зонам", "HTTPS")
+Rel(ingress, staffWeb, "Веб-интерфейс", "HTTP")
+Rel(ingress, identity, "Авторизация", "HTTP")
+Rel(ingress, core, "Счета и переводы", "gRPC")
+Rel(ingress, payment, "Платежи", "gRPC")
+Rel(ingress, history, "История", "gRPC")
+Rel(ingress, antifraud, "Ручная проверка", "gRPC")
+Rel(ingress, support, "Поддержка", "gRPC")
+
+Rel(core, financialDb, "Чтение и транзакции", "TLS / PostgreSQL")
+Rel(identity, operationalDb, "Пользователи и подтверждения", "TLS / PostgreSQL")
+Rel(payment, operationalDb, "Платежи", "TLS / PostgreSQL")
+Rel(antifraud, operationalDb, "Решения", "TLS / PostgreSQL")
+Rel(notification, operationalDb, "Задания доставки", "TLS / PostgreSQL")
+Rel(support, operationalDb, "Аудит", "TLS / PostgreSQL")
+Rel(history, historyDb, "Чтение и запись", "TLS / Native")
+Rel(payment, redis, "Справочник", "TLS / Redis")
+Rel(core, kafka, "События переводов", "TLS / Kafka")
+Rel(payment, kafka, "События платежей", "TLS / Kafka")
+Rel(kafka, history, "Результаты операций", "Kafka")
+Rel(kafka, notification, "Результаты операций", "Kafka")
+Rel(payment, provider, "Оплата услуги", "HTTPS")
+Rel(notification, push, "Push", "HTTPS")
+Rel(notification, sms, "SMS", "HTTPS")
+
+@enduml

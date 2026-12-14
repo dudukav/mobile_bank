@@ -1,0 +1,13 @@
+environment                   = "prod"
+cluster_host                  = "https://replace-with-prod-cluster-endpoint"
+cluster_ca_certificate_base64 = "replace-with-prod-ca-in-base64"
+load_balancer_ip              = "replace-with-prod-ingress-ip"
+monitoring_values_file        = "monitoring-values-prod.yaml"
+istio_chart_version           = "1.24.2"
+monitoring_chart_version      = "67.9.0"
+gateway_replicas              = 3
+istiod_replicas               = 3
+gateway_cpu_request           = "250m"
+gateway_memory_request        = "256Mi"
+istiod_cpu_request            = "400m"
+istiod_memory_request         = "384Mi"
