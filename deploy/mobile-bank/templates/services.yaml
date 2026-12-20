@@ -8,6 +8,7 @@ metadata:
   namespace: {{ $.Values.global.namespace }}
   labels:
     app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: application
     {{- include "mobile-bank.labels" $ | nindent 4 }}
 spec:
   type: ClusterIP
@@ -20,5 +21,10 @@ spec:
     - name: metrics
       port: {{ $service.metricsPort }}
       targetPort: metrics
+    {{- with $service.grpcPort }}
+    - name: grpc
+      port: {{ . }}
+      targetPort: grpc
+    {{- end }}
 {{- end }}
 {{- end }}

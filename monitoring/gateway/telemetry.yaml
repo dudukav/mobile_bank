@@ -1,0 +1,26 @@
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: bank-scenarios
+  namespace: istio-ingress
+spec:
+  selector:
+    matchLabels:
+      app: istio-ingressgateway
+      istio: ingressgateway
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            metric: REQUEST_COUNT
+          tagOverrides:
+            scenario:
+              operation: UPSERT
+              value: "request.method == 'POST' && request.url_path == '/api/v1/payments' ? 'S4' : 'other'"
+        - match:
+            metric: REQUEST_DURATION
+          tagOverrides:
+            scenario:
+              operation: UPSERT
+              value: "request.method == 'POST' && request.url_path == '/api/v1/payments' ? 'S4' : 'other'"

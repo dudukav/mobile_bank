@@ -13,9 +13,141 @@ global:
     holdApplicationUntilProxyStarts: true
     terminationDrainDuration: 30s
 
-serviceMonitor:
-  enabled: true
-  interval: 30s
+istio:
+  host: bank.example.com
+  tlsSecret: bank-tls
+  gatewaySelector: {istio: ingressgateway, app: istio-ingressgateway}
+
+  ingressRoutes:
+    - name: issue-token
+      method: POST
+      uri: {exact: "/oidc/token"}
+      service: identity-service
+      timeout: 2s
+      retries: {attempts: 0}
+    - name: list-accounts
+      method: GET
+      uri: {exact: "/api/v1/accounts"}
+      service: core-banking-service
+      timeout: 500ms
+      retries: {attempts: 0}
+    - name: get-transfer
+      method: GET
+      uri: {prefix: "/api/v1/transfers/"}
+      service: core-banking-service
+      timeout: 500ms
+      retries: {attempts: 0}
+    - name: create-transfer
+      method: POST
+      uri: {exact: "/api/v1/transfers"}
+      service: core-banking-service
+      timeout: 1700ms
+      retries: {attempts: 0}
+    - name: get-history
+      method: GET
+      uri: {exact: "/api/v1/history"}
+      service: history-service
+      timeout: 1s
+      retries: {attempts: 1, perTryTimeout: 480ms, retryOn: "503,504,connect-failure,reset", backoff: 20ms}
+    - name: create-payment
+      method: POST
+      uri: {exact: "/api/v1/payments"}
+      service: payment-service
+      timeout: 4500ms
+      retries: {attempts: 0}
+    - name: get-payment
+      method: GET
+      uri: {prefix: "/api/v1/payments/"}
+      service: payment-service
+      timeout: 1s
+      retries: {attempts: 1, perTryTimeout: 450ms, retryOn: "503,504,connect-failure,reset", backoff: 20ms}
+    - name: get-operation
+      method: GET
+      uri: {prefix: "/api/v1/support/operations/"}
+      service: support-service
+      timeout: 1s
+      retries: {attempts: 1, perTryTimeout: 450ms, retryOn: "503,504,connect-failure,reset", backoff: 20ms}
+    - name: complete-review
+      method: POST
+      uri: {regex: "^/api/v1/antifraud/reviews/[^/]+/decision$"}
+      service: antifraud-service
+      timeout: 1s
+      retries: {attempts: 0}
+    - name: get-review
+      method: GET
+      uri: {prefix: "/api/v1/antifraud/reviews/"}
+      service: antifraud-service
+      timeout: 1s
+      retries: {attempts: 1, perTryTimeout: 400ms, retryOn: "503,504,connect-failure,reset", backoff: 20ms}
+  meshRoutes:
+    identity-service:
+      - name: validate-token-and-keys
+        paths: [/oidc/introspect, /oidc/jwks]
+        timeout: 80ms
+        retries: {attempts: 1, perTryTimeout: 35ms, retryOn: "503,504,connect-failure,reset", backoff: 10ms}
+    core-banking-service:
+      - name: support-get-transfer
+        source: support-service
+        paths: [/mobilebank.core.v1.CoreBankingService/GetTransfer]
+        timeout: 1s
+        retries: {attempts: 1, perTryTimeout: 450ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+      - name: read-accounts-transfer
+        paths: [/mobilebank.core.v1.CoreBankingService/ListAccounts, /mobilebank.core.v1.CoreBankingService/GetTransfer]
+        timeout: 500ms
+        retries: {attempts: 0}
+      - name: create-transfer
+        paths: [/mobilebank.core.v1.CoreBankingService/CreateTransfer]
+        timeout: 1700ms
+        retries: {attempts: 0}
+      - name: reserve-payment
+        paths: [/mobilebank.core.v1.CoreBankingService/ReservePaymentFunds]
+        timeout: 500ms
+        retries: {attempts: 0}
+      - name: finish-payment
+        paths: [/mobilebank.core.v1.CoreBankingService/CompletePaymentFunds, /mobilebank.core.v1.CoreBankingService/ReleasePaymentFunds]
+        timeout: 500ms
+        retries: {attempts: 0}
+    payment-service:
+      - name: support-get-payment
+        source: support-service
+        paths: [/mobilebank.payment.v1.PaymentService/GetPayment]
+        timeout: 1s
+        retries: {attempts: 1, perTryTimeout: 450ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+      - name: get-payment
+        paths: [/mobilebank.payment.v1.PaymentService/GetPayment]
+        timeout: 1s
+        retries: {attempts: 1, perTryTimeout: 450ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+      - name: create-payment
+        paths: [/mobilebank.payment.v1.PaymentService/CreatePayment]
+        timeout: 4500ms
+        retries: {attempts: 0}
+    antifraud-service:
+      - name: assess-transfer
+        paths: [/mobilebank.antifraud.v1.AntifraudService/AssessTransfer]
+        timeout: 350ms
+        retries: {attempts: 1, perTryTimeout: 150ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+      - name: assess-payment
+        paths: [/mobilebank.antifraud.v1.AntifraudService/AssessPayment]
+        timeout: 300ms
+        retries: {attempts: 1, perTryTimeout: 140ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+      - name: get-review
+        paths: [/mobilebank.antifraud.v1.AntifraudService/GetManualReview]
+        timeout: 1s
+        retries: {attempts: 1, perTryTimeout: 400ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+      - name: complete-review
+        paths: [/mobilebank.antifraud.v1.AntifraudService/CompleteManualReview]
+        timeout: 1s
+        retries: {attempts: 0}
+    history-service:
+      - name: get-history
+        paths: [/mobilebank.history.v1.HistoryService/GetOperationHistory]
+        timeout: 1s
+        retries: {attempts: 1, perTryTimeout: 480ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
+    support-service:
+      - name: get-operation
+        paths: [/mobilebank.support.v1.SupportService/GetOperation]
+        timeout: 1s
+        retries: {attempts: 1, perTryTimeout: 450ms, retryOn: "unavailable,deadline-exceeded", backoff: 20ms}
 
 services:
   staff-web:
@@ -49,6 +181,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   core-banking-service:
+    grpcPort: 9090
     enabled: true
     image: {repository: registry.example.com/mobile-bank/core-banking-service, tag: "1.0.0"}
     replicaCount: 1
@@ -64,6 +197,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   payment-service:
+    grpcPort: 9090
     enabled: true
     image: {repository: registry.example.com/mobile-bank/payment-service, tag: "1.0.0"}
     replicaCount: 1
@@ -79,6 +213,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   antifraud-service:
+    grpcPort: 9090
     enabled: true
     image: {repository: registry.example.com/mobile-bank/antifraud-service, tag: "1.0.0"}
     replicaCount: 1
@@ -94,6 +229,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   history-service:
+    grpcPort: 9090
     enabled: true
     image: {repository: registry.example.com/mobile-bank/history-service, tag: "1.0.0"}
     replicaCount: 1
@@ -124,6 +260,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   support-service:
+    grpcPort: 9090
     enabled: true
     image: {repository: registry.example.com/mobile-bank/support-service, tag: "1.0.0"}
     replicaCount: 1

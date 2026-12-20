@@ -1,0 +1,139 @@
+{{- if .Values.global.istio.enabled }}
+{{- $namespace := .Values.global.namespace }}
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: bank
+  namespace: {{ $namespace }}
+spec:
+  selector:
+    {{- toYaml .Values.istio.gatewaySelector | nindent 4 }}
+  servers:
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: {{ .Values.istio.tlsSecret }}
+      hosts:
+        - {{ .Values.istio.host | quote }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: bank-ingress
+  namespace: {{ $namespace }}
+spec:
+  hosts:
+    - {{ .Values.istio.host | quote }}
+  gateways: [bank]
+  http:
+    {{- range .Values.istio.ingressRoutes }}
+    - name: {{ .name }}
+      match:
+        - method:
+            exact: {{ .method }}
+          uri:
+            {{- toYaml .uri | nindent 12 }}
+      route:
+        - destination:
+            host: {{ .service }}.{{ $namespace }}.svc.cluster.local
+            port:
+              number: {{ (index $.Values.services .service).servicePort }}
+      timeout: {{ .timeout }}
+      retries:
+        {{- toYaml .retries | nindent 8 }}
+    {{- end }}
+    - name: staff-web
+      match:
+        - uri:
+            prefix: /staff/
+      route:
+        - destination:
+            host: staff-web.{{ $namespace }}.svc.cluster.local
+            port:
+              number: {{ (index .Values.services "staff-web").servicePort }}
+      timeout: 2s
+      retries:
+        attempts: 0
+{{- range $service, $routes := .Values.istio.meshRoutes }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ $service }}-mesh
+  namespace: {{ $namespace }}
+spec:
+  hosts:
+    - {{ $service }}.{{ $namespace }}.svc.cluster.local
+  gateways: [mesh]
+  http:
+    {{- range $route := $routes }}
+    - name: {{ .name }}
+      match:
+        {{- range .paths }}
+        - uri:
+            exact: {{ . }}
+          {{- with $route.source }}
+          sourceLabels:
+            app.kubernetes.io/name: {{ . }}
+          {{- end }}
+        {{- end }}
+      route:
+        - destination:
+            host: {{ $service }}.{{ $namespace }}.svc.cluster.local
+            port:
+              number: {{ default (index $.Values.services $service).servicePort (index $.Values.services $service).grpcPort }}
+      timeout: {{ .timeout }}
+      retries:
+        {{- toYaml .retries | nindent 8 }}
+    {{- end }}
+{{- end }}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: strict
+  namespace: {{ $namespace }}
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: application-metrics
+  namespace: {{ $namespace }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: application
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8081:
+      mode: DISABLE
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: core-banking-pool
+  namespace: {{ $namespace }}
+spec:
+  host: core-banking-service.{{ $namespace }}.svc.cluster.local
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_REQUEST
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http2MaxRequests: 100
+        http1MaxPendingRequests: 100
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+{{- end }}

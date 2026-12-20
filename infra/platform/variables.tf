@@ -35,7 +35,7 @@ variable "monitoring_values_file" {
 
 variable "istio_chart_version" {
   type    = string
-  default = "1.24.2"
+  default = "1.26.4"
 }
 
 variable "monitoring_chart_version" {

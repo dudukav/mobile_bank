@@ -9,20 +9,23 @@ prometheusOperator:
 
 prometheus:
   enabled: true
-  additionalPodMonitors:
-    - name: istio-sidecars
-      selector:
-        matchLabels:
-          app.kubernetes.io/component: application
-      namespaceSelector:
-        matchNames: [mobile-bank]
-      podMetricsEndpoints:
-        - port: http-envoy-prom
-          path: /stats/prometheus
-          interval: 30s
   prometheusSpec:
     replicas: 1
-    retention: 30d
+    scrapeInterval: 15s
+    serviceMonitorSelector:
+      matchLabels: {release: prometheus-stack}
+    podMonitorSelector:
+      matchLabels: {release: prometheus-stack}
+    ruleSelector:
+      matchLabels: {release: prometheus-stack}
+    serviceMonitorNamespaceSelector: {}
+    podMonitorNamespaceSelector: {}
+    ruleNamespaceSelector: {}
+    alertingEndpoints:
+      - name: alertmanager
+        namespace: monitoring
+        port: web
+    retention: 35d
     resources:
       requests: {cpu: "1", memory: 4Gi}
       limits: {cpu: "2", memory: 8Gi}

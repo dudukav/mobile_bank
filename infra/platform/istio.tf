@@ -36,6 +36,9 @@ resource "helm_release" "istiod" {
         }
       }
     }
+    meshConfig = {
+      enablePrometheusMerge = false
+    }
     global = {
       proxy = {
         resources = {
@@ -63,6 +66,13 @@ resource "helm_release" "gateway" {
   timeout          = 600
 
   values = [yamlencode({
+    labels = {
+      app   = "istio-ingressgateway"
+      istio = "ingressgateway"
+    }
+    podAnnotations = {
+      "prometheus.io/scrape" = "false"
+    }
     replicaCount = var.gateway_replicas
     autoscaling = {
       enabled = false

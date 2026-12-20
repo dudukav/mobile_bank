@@ -11,7 +11,9 @@ metadata:
     app.kubernetes.io/component: application
     {{- include "mobile-bank.labels" $ | nindent 4 }}
 spec:
+  {{- if not $service.autoscaling.enabled }}
   replicas: {{ $service.replicaCount }}
+  {{- end }}
   minReadySeconds: 10
   revisionHistoryLimit: 3
   strategy:
@@ -31,9 +33,7 @@ spec:
         sidecar.istio.io/inject: {{ ternary "true" "false" $.Values.global.istio.enabled | quote }}
         proxy.istio.io/config: {{ printf "{\"holdApplicationUntilProxyStarts\": %t, \"terminationDrainDuration\": \"%s\"}" $.Values.global.istio.holdApplicationUntilProxyStarts $.Values.global.istio.terminationDrainDuration | quote }}
         traffic.sidecar.istio.io/excludeInboundPorts: "15020"
-        prometheus.io/scrape: "true"
-        prometheus.io/port: {{ $service.metricsPort | quote }}
-        prometheus.io/path: "/actuator/prometheus"
+        prometheus.istio.io/merge-metrics: "false"
     spec:
       terminationGracePeriodSeconds: 60
       {{- with $.Values.global.imagePullSecrets }}
@@ -55,7 +55,16 @@ spec:
             - name: metrics
               containerPort: {{ $service.metricsPort }}
               protocol: TCP
+            {{- with $service.grpcPort }}
+            - name: grpc
+              containerPort: {{ . }}
+              protocol: TCP
+            {{- end }}
           env:
+            {{- with $service.grpcPort }}
+            - name: GRPC_SERVER_PORT
+              value: {{ . | quote }}
+            {{- end }}
             - name: SPRING_PROFILES_ACTIVE
               value: {{ $service.profile | quote }}
             - name: SERVER_SHUTDOWN

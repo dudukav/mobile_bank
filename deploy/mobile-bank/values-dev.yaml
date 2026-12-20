@@ -3,8 +3,9 @@ global:
   topologySpread:
     enabled: false
 
-serviceMonitor:
-  enabled: true
+istio:
+  host: bank-dev.example.com
+  tlsSecret: bank-dev-tls
 
 services:
   staff-web:

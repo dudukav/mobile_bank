@@ -3,9 +3,9 @@ global:
   topologySpread:
     enabled: true
 
-serviceMonitor:
-  enabled: true
-  interval: 15s
+istio:
+  host: bank-prod.example.com
+  tlsSecret: bank-prod-tls
 
 services:
   staff-web:
