@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package mobilebank.history.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service HistoryService {
+  // x-scenarios: S2
+  // errors: INVALID_ARGUMENT, PERMISSION_DENIED, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc GetOperationHistory(GetOperationHistoryRequest) returns (GetOperationHistoryResponse);
+}
+
+message GetOperationHistoryRequest {
+  string customer_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  string operation_type = 4;
+  string cursor = 5;
+  int32 limit = 6;
+}
+
+message HistoryItem {
+  string operation_id = 1;
+  string operation_type = 2;
+  string status = 3;
+  int64 amount_minor = 4;
+  string currency = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
+
+message GetOperationHistoryResponse {
+  repeated HistoryItem items = 1;
+  string next_cursor = 2;
+}

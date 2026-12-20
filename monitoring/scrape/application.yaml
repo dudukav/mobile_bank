@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: bank-applications
+  namespace: monitoring
+  labels:
+    release: prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [mobile-bank-dev]
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: mobile-bank
+      app.kubernetes.io/component: application
+  endpoints:
+    - port: metrics
+      path: /actuator/prometheus
+      interval: 15s
+      scheme: http

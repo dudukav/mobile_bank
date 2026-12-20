@@ -1,0 +1,55 @@
+crds:
+  enabled: true
+
+prometheusOperator:
+  enabled: true
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+
+prometheus:
+  enabled: true
+  prometheusSpec:
+    replicas: 1
+    scrapeInterval: 15s
+    serviceMonitorSelector:
+      matchLabels: {release: prometheus-stack}
+    podMonitorSelector:
+      matchLabels: {release: prometheus-stack}
+    ruleSelector:
+      matchLabels: {release: prometheus-stack}
+    serviceMonitorNamespaceSelector: {}
+    podMonitorNamespaceSelector: {}
+    ruleNamespaceSelector: {}
+    alertingEndpoints:
+      - name: alertmanager
+        namespace: monitoring
+        port: web
+    retention: 3d
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: 500m, memory: 1Gi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 10Gi
+
+grafana:
+  enabled: false
+
+alertmanager:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: false
+
+kubeStateMetrics:
+  enabled: true
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 200m, memory: 256Mi}

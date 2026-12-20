@@ -1,0 +1,34 @@
+global:
+  namespace: mobile-bank-dev
+  topologySpread:
+    enabled: false
+
+istio:
+  host: bank-dev.example.com
+  tlsSecret: bank-dev-tls
+
+services:
+  staff-web:
+    profile: dev
+    replicaCount: 1
+  identity-service:
+    profile: dev
+    replicaCount: 1
+  core-banking-service:
+    profile: dev
+    replicaCount: 1
+  payment-service:
+    profile: dev
+    replicaCount: 1
+  antifraud-service:
+    profile: dev
+    replicaCount: 1
+  history-service:
+    profile: dev
+    replicaCount: 1
+  notification-service:
+    profile: dev
+    replicaCount: 1
+  support-service:
+    profile: dev
+    replicaCount: 1

@@ -1,0 +1,30 @@
+{{- range $name, $service := .Values.services }}
+{{- if $service.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.global.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: application
+    {{- include "mobile-bank.labels" $ | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - name: http
+      port: {{ $service.servicePort }}
+      targetPort: http
+    - name: metrics
+      port: {{ $service.metricsPort }}
+      targetPort: metrics
+    {{- with $service.grpcPort }}
+    - name: grpc
+      port: {{ . }}
+      targetPort: grpc
+    {{- end }}
+{{- end }}
+{{- end }}

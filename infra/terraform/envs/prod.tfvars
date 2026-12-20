@@ -1,0 +1,14 @@
+environment                  = "prod"
+cloud_id                     = "replace-with-cloud-id"
+folder_id                    = "replace-with-prod-folder-id"
+zones                        = ["ru-central1-a", "ru-central1-b", "ru-central1-d"]
+subnet_cidrs                 = [["10.20.1.0/24"], ["10.20.2.0/24"], ["10.20.3.0/24"]]
+kubernetes_version           = "1.30"
+node_count_per_zone          = 3
+node_cores                   = 8
+node_memory_gb               = 32
+node_disk_gb                 = 256
+postgres_disk_gb             = 12288
+operational_postgres_disk_gb = 4096
+clickhouse_disk_gb           = 6144
+kafka_disk_gb                = 500

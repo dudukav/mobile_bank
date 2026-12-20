@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bank-prod-monitoring
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/dudukav/mobile_bank.git
+  destinations:
+    - server: https://kubernetes-prod.example.com
+      namespace: monitoring
+    - server: https://kubernetes-prod.example.com
+      namespace: istio-ingress
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: "monitoring.coreos.com"
+      kind: ServiceMonitor
+    - group: "monitoring.coreos.com"
+      kind: PodMonitor
+    - group: "monitoring.coreos.com"
+      kind: PrometheusRule
+    - group: "telemetry.istio.io"
+      kind: Telemetry
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bank-prod-monitoring
+  namespace: argocd
+spec:
+  project: bank-prod-monitoring
+  source:
+    repoURL: https://github.com/dudukav/mobile_bank.git
+    targetRevision: main
+    path: monitoring/prod
+  destination:
+    server: https://kubernetes-prod.example.com
+    namespace: monitoring
+  syncPolicy:
+    syncOptions:
+      - PruneLast=true

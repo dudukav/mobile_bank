@@ -1,0 +1,91 @@
+asyncapi: 2.6.0
+info:
+  title: Mobile Bank Events
+  version: 1.0.0
+defaultContentType: application/json
+channels:
+  transfer-results:
+    publish:
+      operationId: publishTransferResult
+      x-scenarios: [S3, S5]
+      message:
+        oneOf:
+          - $ref: "#/components/messages/TransferCompleted"
+          - $ref: "#/components/messages/TransferRejected"
+    subscribe:
+      operationId: consumeTransferResult
+      x-scenarios: [S3, S5]
+      message:
+        oneOf:
+          - $ref: "#/components/messages/TransferCompleted"
+          - $ref: "#/components/messages/TransferRejected"
+  payment-results:
+    publish:
+      operationId: publishPaymentResult
+      x-scenarios: [S4, S5]
+      message:
+        oneOf:
+          - $ref: "#/components/messages/PaymentCompleted"
+          - $ref: "#/components/messages/PaymentRejected"
+    subscribe:
+      operationId: consumePaymentResult
+      x-scenarios: [S4, S5]
+      message:
+        oneOf:
+          - $ref: "#/components/messages/PaymentCompleted"
+          - $ref: "#/components/messages/PaymentRejected"
+components:
+  messages:
+    TransferCompleted:
+      name: TransferCompleted
+      messageId: transfer-completed-v1
+      payload: {$ref: "#/components/schemas/TransferResult"}
+    TransferRejected:
+      name: TransferRejected
+      messageId: transfer-rejected-v1
+      payload: {$ref: "#/components/schemas/TransferResult"}
+    PaymentCompleted:
+      name: PaymentCompleted
+      messageId: payment-completed-v1
+      payload: {$ref: "#/components/schemas/PaymentResult"}
+    PaymentRejected:
+      name: PaymentRejected
+      messageId: payment-rejected-v1
+      payload: {$ref: "#/components/schemas/PaymentResult"}
+  schemas:
+    EventMeta:
+      type: object
+      required: [eventId, occurredAt, schemaVersion]
+      properties:
+        eventId: {type: string, format: uuid}
+        occurredAt: {type: string, format: date-time}
+        schemaVersion: {type: integer, const: 1}
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor: {type: integer, format: int64}
+        currency: {type: string, pattern: "^[A-Z]{3}$"}
+    TransferResult:
+      allOf:
+        - $ref: "#/components/schemas/EventMeta"
+        - type: object
+          required: [transferId, customerId, status, money]
+          properties:
+            transferId: {type: string, format: uuid}
+            customerId: {type: string, format: uuid}
+            status: {type: string, enum: [completed, rejected]}
+            money: {$ref: "#/components/schemas/Money"}
+            rejectionReason: {type: string, maxLength: 256}
+    PaymentResult:
+      allOf:
+        - $ref: "#/components/schemas/EventMeta"
+        - type: object
+          required: [paymentId, customerId, providerId, status, money]
+          properties:
+            paymentId: {type: string, format: uuid}
+            customerId: {type: string, format: uuid}
+            providerId: {type: string, format: uuid}
+            status: {type: string, enum: [completed, rejected]}
+            money: {$ref: "#/components/schemas/Money"}
+            rejectionReason: {type: string, maxLength: 256}

@@ -1,0 +1,68 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bank-prod-applications
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/dudukav/mobile_bank.git
+  destinations:
+    - server: https://kubernetes-prod.example.com
+      namespace: mobile-bank-prod
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "apps"
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: "autoscaling"
+      kind: HorizontalPodAutoscaler
+    - group: "policy"
+      kind: PodDisruptionBudget
+    - group: "networking.istio.io"
+      kind: Gateway
+    - group: "networking.istio.io"
+      kind: VirtualService
+    - group: "networking.istio.io"
+      kind: DestinationRule
+    - group: "security.istio.io"
+      kind: PeerAuthentication
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bank-prod-applications
+  namespace: argocd
+spec:
+  project: bank-prod-applications
+  source:
+    repoURL: https://github.com/dudukav/mobile_bank.git
+    targetRevision: main
+    path: deploy/mobile-bank
+    helm:
+      valueFiles: [values-prod.yaml]
+  destination:
+    server: https://kubernetes-prod.example.com
+    namespace: mobile-bank-prod
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: core-banking-service
+      namespace: mobile-bank-prod
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: Deployment
+      name: history-service
+      namespace: mobile-bank-prod
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: Deployment
+      name: notification-service
+      namespace: mobile-bank-prod
+      jsonPointers: [/spec/replicas]
+  syncPolicy:
+    syncOptions:
+      - PruneLast=true
+      - RespectIgnoreDifferences=true
