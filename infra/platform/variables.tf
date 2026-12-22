@@ -42,27 +42,3 @@ variable "monitoring_chart_version" {
   type    = string
   default = "67.9.0"
 }
-
-variable "gateway_replicas" {
-  type = number
-}
-
-variable "istiod_replicas" {
-  type = number
-}
-
-variable "gateway_cpu_request" {
-  type = string
-}
-
-variable "gateway_memory_request" {
-  type = string
-}
-
-variable "istiod_cpu_request" {
-  type = string
-}
-
-variable "istiod_memory_request" {
-  type = string
-}

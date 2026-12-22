@@ -17,7 +17,7 @@ Deployment_Node(yandex, "Yandex Cloud, ru-central1", "Облачный реги�
       Deployment_Node(zone, "Зона доступности × 3", "По 3 worker-узла", "standard-v3: 8 vCPU, 32 ГиБ") {
         Container(ingress, "Istio ingress gateway × 1", "Envoy", "TLS и маршрутизация входного трафика")
         Container(staffWeb, "staff-web × 1", "React", "Интерфейс сотрудников")
-        Container(identity, "identity-service × 2", "Keycloak", "Авторизация и подтверждение операций")
+        Container(identity, "identity-service × 3", "Keycloak", "Авторизация и подтверждение операций")
         Container(core, "core-banking-service × 2–4", "Kotlin / Spring Boot", "Счета, баланс и переводы")
         Container(payment, "payment-service × 1", "Kotlin / Spring Boot", "Оплата услуг")
         Container(antifraud, "antifraud-service × 1", "Kotlin / Spring Boot", "Автоматическая и ручная проверка")
@@ -26,16 +26,17 @@ Deployment_Node(yandex, "Yandex Cloud, ru-central1", "Облачный реги�
         Container(support, "support-service × 1", "Kotlin / Spring Boot", "Поиск операций для поддержки")
         Container(istiod, "istiod × 1", "Istio", "Управление service mesh")
       }
-      Container(prometheus, "Prometheus stack × 1", "Prometheus Operator", "Один pod на worker-узле любой зоны")
+      Container(prometheus, "Prometheus stack", "Prometheus, Operator, kube-state-metrics", "По одному поду каждого компонента")
+      Container(canary, "core-banking-service canary × 1", "Kotlin / Spring Boot", "Резерв одной реплики на время канареечного релиза")
     }
 
-    Deployment_Node(pgFinancial, "Managed PostgreSQL financial", "3 хоста", "12 ТиБ на хост, синхронная репликация") {
+    Deployment_Node(pgFinancial, "Managed PostgreSQL financial", "3 хоста", "12 369 ГиБ на хост, синхронная репликация") {
       ContainerDb(financialDb, "Финансовая БД", "PostgreSQL 17", "Счета, проводки, переводы и outbox")
     }
-    Deployment_Node(pgOperational, "Managed PostgreSQL operational", "3 хоста", "4 ТиБ на хост") {
+    Deployment_Node(pgOperational, "Managed PostgreSQL operational", "3 хоста", "4 608 ГиБ на хост") {
       ContainerDb(operationalDb, "Операционная БД", "PostgreSQL 17", "Платежи, антифрод, уведомления и поддержка")
     }
-    Deployment_Node(clickhouseManaged, "Managed ClickHouse", "3 реплики", "6 ТиБ на хост") {
+    Deployment_Node(clickhouseManaged, "Managed ClickHouse", "3 реплики", "6 231 ГиБ на хост") {
       ContainerDb(historyDb, "Хранилище истории", "ClickHouse", "Проекция истории операций")
     }
     Deployment_Node(kafkaManaged, "Managed Kafka", "3 брокера", "500 ГиБ на брокер") {

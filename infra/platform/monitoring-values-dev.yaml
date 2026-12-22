@@ -15,7 +15,7 @@ prometheus:
         matchLabels:
           app.kubernetes.io/component: application
       namespaceSelector:
-        matchNames: [mobile-bank]
+        matchNames: [mobile-bank-dev]
       podMetricsEndpoints:
         - port: http-envoy-prom
           path: /stats/prometheus
@@ -40,7 +40,7 @@ grafana:
 alertmanager:
   enabled: false
 
-prometheus-node-exporter:
+nodeExporter:
   enabled: false
 
 kubeStateMetrics:

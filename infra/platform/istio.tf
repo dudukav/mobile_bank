@@ -25,28 +25,10 @@ resource "helm_release" "istiod" {
   wait             = true
   timeout          = 600
 
-  values = [yamlencode({
-    pilot = {
-      autoscaleEnabled = false
-      replicaCount     = var.istiod_replicas
-      resources = {
-        requests = {
-          cpu    = var.istiod_cpu_request
-          memory = var.istiod_memory_request
-        }
-      }
-    }
-    global = {
-      proxy = {
-        resources = {
-          requests = {
-            cpu    = "100m"
-            memory = "128Mi"
-          }
-        }
-      }
-    }
-  })]
+  values = [
+    file("${path.module}/istiod-values.yaml"),
+    file("${path.module}/istiod-values-${var.environment}.yaml"),
+  ]
 
   depends_on = [helm_release.istio_base]
 }
@@ -62,26 +44,11 @@ resource "helm_release" "gateway" {
   wait             = true
   timeout          = 600
 
-  values = [yamlencode({
-    replicaCount = var.gateway_replicas
-    autoscaling = {
-      enabled = false
-    }
-    service = {
-      type                  = "LoadBalancer"
-      loadBalancerIP        = var.load_balancer_ip
-      externalTrafficPolicy = "Local"
-      annotations = {
-        "yandex.cloud/load-balancer-type" = "external"
-      }
-    }
-    resources = {
-      requests = {
-        cpu    = var.gateway_cpu_request
-        memory = var.gateway_memory_request
-      }
-    }
-  })]
+  values = [
+    file("${path.module}/gateway-values.yaml"),
+    file("${path.module}/gateway-values-${var.environment}.yaml"),
+    yamlencode({ service = { loadBalancerIP = var.load_balancer_ip } }),
+  ]
 
   depends_on = [helm_release.istiod]
 }

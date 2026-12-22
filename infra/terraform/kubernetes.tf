@@ -62,9 +62,12 @@ resource "yandex_kubernetes_node_group" "zones" {
     platform_id = "standard-v3"
 
     network_interface {
-      nat                = true
-      subnet_ids         = [yandex_vpc_subnet.zones[each.key].id]
-      security_group_ids = [yandex_vpc_security_group.cluster.id]
+      nat        = true
+      subnet_ids = [yandex_vpc_subnet.zones[each.key].id]
+      security_group_ids = [
+        yandex_vpc_security_group.cluster.id,
+        yandex_vpc_security_group.ingress_nodes.id,
+      ]
     }
 
     resources {

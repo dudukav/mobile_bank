@@ -28,6 +28,7 @@ spec:
         app.kubernetes.io/name: {{ $name }}
         app.kubernetes.io/component: application
       annotations:
+        sidecar.istio.io/nativeSidecar: {{ $.Values.global.istio.nativeSidecar | quote }}
         sidecar.istio.io/inject: {{ ternary "true" "false" $.Values.global.istio.enabled | quote }}
         proxy.istio.io/config: {{ printf "{\"holdApplicationUntilProxyStarts\": %t, \"terminationDrainDuration\": \"%s\"}" $.Values.global.istio.holdApplicationUntilProxyStarts $.Values.global.istio.terminationDrainDuration | quote }}
         traffic.sidecar.istio.io/excludeInboundPorts: "15020"
@@ -35,7 +36,7 @@ spec:
         prometheus.io/port: {{ $service.metricsPort | quote }}
         prometheus.io/path: "/actuator/prometheus"
     spec:
-      terminationGracePeriodSeconds: 60
+      terminationGracePeriodSeconds: {{ $.Values.global.shutdown.gracePeriodSeconds }}
       {{- with $.Values.global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -55,21 +56,25 @@ spec:
             - name: metrics
               containerPort: {{ $service.metricsPort }}
               protocol: TCP
+          {{- if or $service.springBoot $service.env }}
           env:
+            {{- if $service.springBoot }}
             - name: SPRING_PROFILES_ACTIVE
               value: {{ $service.profile | quote }}
             - name: SERVER_SHUTDOWN
               value: graceful
-            - name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE
-              value: 40s
+            - name: SPRING_LIFECYCLE_TIMEOUTPERSHUTDOWNPHASE
+              value: {{ $.Values.global.shutdown.springPhaseTimeout | quote }}
+            {{- end }}
             {{- range $key, $value := $service.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+          {{- end }}
           lifecycle:
             preStop:
-              exec:
-                command: ["/bin/sh", "-c", "sleep 10"]
+              sleep:
+                seconds: {{ $.Values.global.shutdown.preStopSeconds }}
           startupProbe:
             httpGet:
               path: {{ $service.probes.startupPath }}
@@ -107,6 +112,7 @@ spec:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: {{ $name }}

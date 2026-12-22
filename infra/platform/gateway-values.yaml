@@ -1,0 +1,16 @@
+autoscaling:
+  enabled: false
+
+service:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  ports:
+    - name: https
+      protocol: TCP
+      port: 443
+      targetPort: 443
+      nodePort: 30443
+  annotations:
+    yandex.cloud/load-balancer-type: external
+    yandex.cloud/load-balancer-healthcheck-interval: "2s"
+    yandex.cloud/load-balancer-healthcheck-healthy-threshold: "2"

@@ -8,8 +8,13 @@ global:
   commonLabels: {}
   topologySpread:
     enabled: false
+  shutdown:
+    gracePeriodSeconds: 120
+    preStopSeconds: 10
+    springPhaseTimeout: 20s
   istio:
     enabled: true
+    nativeSidecar: true
     holdApplicationUntilProxyStarts: true
     terminationDrainDuration: 30s
 
@@ -41,14 +46,18 @@ services:
     servicePort: 8080
     metricsPort: 8081
     profile: dev
-    env: {DATABASE_ROLE: identity}
+    env:
+      DATABASE_ROLE: identity
+      KC_SHUTDOWN_DELAY: 1s
+      KC_SHUTDOWN_TIMEOUT: 40s
     probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
     resources:
-      requests: {cpu: 500m, memory: 512Mi}
-      limits: {cpu: "1", memory: 1Gi}
+      requests: {cpu: "1", memory: 1280Mi}
+      limits: {cpu: 2500m, memory: 2Gi}
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   core-banking-service:
+    springBoot: true
     enabled: true
     image: {repository: registry.example.com/mobile-bank/core-banking-service, tag: "1.0.0"}
     replicaCount: 1
@@ -64,6 +73,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   payment-service:
+    springBoot: true
     enabled: true
     image: {repository: registry.example.com/mobile-bank/payment-service, tag: "1.0.0"}
     replicaCount: 1
@@ -79,6 +89,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   antifraud-service:
+    springBoot: true
     enabled: true
     image: {repository: registry.example.com/mobile-bank/antifraud-service, tag: "1.0.0"}
     replicaCount: 1
@@ -94,6 +105,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   history-service:
+    springBoot: true
     enabled: true
     image: {repository: registry.example.com/mobile-bank/history-service, tag: "1.0.0"}
     replicaCount: 1
@@ -101,7 +113,11 @@ services:
     servicePort: 8080
     metricsPort: 8081
     profile: dev
-    env: {KAFKA_CONSUMER_GROUP: history-service}
+    env:
+      KAFKA_CONSUMER_GROUP: history-service
+      SPRING_KAFKA_CONSUMER_ENABLEAUTOCOMMIT: "false"
+      SPRING_KAFKA_LISTENER_ACKMODE: RECORD
+      SPRING_KAFKA_LISTENER_IMMEDIATESTOP: "true"
     probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
     resources:
       requests: {cpu: 750m, memory: 768Mi}
@@ -109,6 +125,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   notification-service:
+    springBoot: true
     enabled: true
     image: {repository: registry.example.com/mobile-bank/notification-service, tag: "1.0.0"}
     replicaCount: 1
@@ -116,7 +133,11 @@ services:
     servicePort: 8080
     metricsPort: 8081
     profile: dev
-    env: {KAFKA_CONSUMER_GROUP: notification-service}
+    env:
+      KAFKA_CONSUMER_GROUP: notification-service
+      SPRING_KAFKA_CONSUMER_ENABLEAUTOCOMMIT: "false"
+      SPRING_KAFKA_LISTENER_ACKMODE: RECORD
+      SPRING_KAFKA_LISTENER_IMMEDIATESTOP: "true"
     probes: {startupPath: /actuator/health/liveness, readinessPath: /actuator/health/readiness, livenessPath: /actuator/health/liveness}
     resources:
       requests: {cpu: 250m, memory: 384Mi}
@@ -124,6 +145,7 @@ services:
     autoscaling: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
     pdb: {enabled: false, minAvailable: 1}
   support-service:
+    springBoot: true
     enabled: true
     image: {repository: registry.example.com/mobile-bank/support-service, tag: "1.0.0"}
     replicaCount: 1

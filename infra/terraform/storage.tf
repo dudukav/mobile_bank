@@ -11,7 +11,7 @@ resource "yandex_mdb_postgresql_cluster" "financial" {
 
     resources {
       resource_preset_id = local.production ? "s3-c8-m32" : "s3-c2-m8"
-      disk_type_id       = "network-ssd-nonreplicated"
+      disk_type_id       = local.production ? "network-ssd-nonreplicated" : "network-ssd"
       disk_size          = var.postgres_disk_gb
     }
   }
@@ -86,7 +86,7 @@ resource "yandex_mdb_clickhouse_cluster" "history" {
   clickhouse {
     resources {
       resource_preset_id = local.production ? "s3-c8-m32" : "s3-c2-m8"
-      disk_type_id       = "network-ssd-nonreplicated"
+      disk_type_id       = local.production ? "network-ssd-nonreplicated" : "network-ssd"
       disk_size          = var.clickhouse_disk_gb
     }
   }

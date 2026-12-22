@@ -33,27 +33,27 @@ for environment in dev prod; do
     kubeconform -strict -kubernetes-version "$K8S_VERSION" -ignore-missing-schemas
 done
 
-terraform -chdir=infra/terraform init -backend=false
-terraform -chdir=infra/terraform validate
-terraform -chdir=infra/platform init -backend=false
-terraform -chdir=infra/platform validate
+run_with_retry helm template istio-base "$ISTIO_REPOSITORY/base" \
+  --version "$ISTIO_VERSION" --namespace istio-system \
+  --kube-version "$K8S_VERSION" >/dev/null
 
-for chart in base istiod gateway; do
-  namespace="istio-system"
-  if [[ "$chart" == "gateway" ]]; then
-    namespace="istio-ingress"
-    if [[ "$(helm version --template '{{.Version}}')" == v4.* ]]; then
-      run_with_retry helm template "istio-$chart" "$ISTIO_REPOSITORY/$chart" \
-        --version "$ISTIO_VERSION" \
-        --namespace "$namespace" \
-        --skip-schema-validation >/dev/null
-      continue
-    fi
+for environment in dev prod; do
+  run_with_retry helm template istiod "$ISTIO_REPOSITORY/istiod" \
+    --version "$ISTIO_VERSION" --namespace istio-system \
+    --kube-version "$K8S_VERSION" \
+    -f infra/platform/istiod-values.yaml \
+    -f "infra/platform/istiod-values-$environment.yaml" >/dev/null
+
+  gateway_args=(--version "$ISTIO_VERSION" --namespace istio-ingress
+    --kube-version "$K8S_VERSION"
+    -f infra/platform/gateway-values.yaml
+    -f "infra/platform/gateway-values-$environment.yaml"
+    --set-string service.loadBalancerIP=192.0.2.10)
+  if [[ "$(helm version --template '{{.Version}}')" == v4.* ]]; then
+    gateway_args+=(--skip-schema-validation)
   fi
-
-  run_with_retry helm template "istio-$chart" "$ISTIO_REPOSITORY/$chart" \
-    --version "$ISTIO_VERSION" \
-    --namespace "$namespace" >/dev/null
+  run_with_retry helm template istio-ingressgateway "$ISTIO_REPOSITORY/gateway" \
+    "${gateway_args[@]}" >/dev/null
 done
 
 for environment in dev prod; do
@@ -74,5 +74,10 @@ for environment in dev prod; do
   grep -q '^[[:space:]]*kind: Deployment$' "$output_file"
   rm -f "$output_file"
 done
+
+terraform -chdir=infra/terraform init -backend=false
+terraform -chdir=infra/terraform validate
+terraform -chdir=infra/platform init -backend=false
+terraform -chdir=infra/platform validate
 
 echo "Все локальные проверки выполнены успешно"

@@ -24,10 +24,11 @@ resource "yandex_vpc_security_group" "cluster" {
   }
 
   ingress {
-    protocol       = "TCP"
-    description    = "Внешний HTTPS через ingress gateway"
-    v4_cidr_blocks = ["0.0.0.0/0"]
-    port           = 443
+    description       = "Проверки состояния балансировщика"
+    protocol          = "TCP"
+    predefined_target = "loadbalancer_healthchecks"
+    from_port         = 0
+    to_port           = 65535
   }
 
   ingress {
@@ -51,5 +52,17 @@ resource "yandex_vpc_address" "ingress" {
 
   external_ipv4_address {
     zone_id = var.zones[0]
+  }
+}
+
+resource "yandex_vpc_security_group" "ingress_nodes" {
+  name       = "${local.name}-ingress-nodes"
+  network_id = yandex_vpc_network.main.id
+
+  ingress {
+    description    = "HTTPS через NodePort Istio Gateway"
+    protocol       = "TCP"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 30443
   }
 }
