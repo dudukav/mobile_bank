@@ -1,0 +1,7 @@
+environment                   = "prod"
+cluster_host                  = "https://replace-with-prod-cluster-endpoint"
+cluster_ca_certificate_base64 = "replace-with-prod-ca-in-base64"
+load_balancer_ip              = "replace-with-prod-ingress-ip"
+monitoring_values_file        = "monitoring-values-prod.yaml"
+istio_chart_version           = "1.24.2"
+monitoring_chart_version      = "67.9.0"

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package mobilebank.support.v1;
+
+service SupportService {
+  // x-scenarios: S3, S4
+  // errors: INVALID_ARGUMENT, NOT_FOUND, PERMISSION_DENIED, UNAVAILABLE, DEADLINE_EXCEEDED
+  rpc GetOperation(GetOperationRequest) returns (Operation);
+}
+
+message GetOperationRequest {
+  string employee_id = 1;
+  string operation_id = 2;
+}
+
+message Operation {
+  string operation_id = 1;
+  string operation_type = 2;
+  string status = 3;
+  string customer_id = 4;
+}

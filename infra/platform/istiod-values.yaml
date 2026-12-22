@@ -1,0 +1,7 @@
+pilot:
+  autoscaleEnabled: false
+
+global:
+  proxy:
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}

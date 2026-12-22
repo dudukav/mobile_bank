@@ -1,0 +1,90 @@
+openapi: 3.0.3
+info: {title: Identity API, version: 1.0.0}
+servers:
+  - url: https://auth.bank.example
+paths:
+  /oidc/token:
+    post:
+      operationId: issueToken
+      x-scenarios: [S1, S2, S3, S4]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, client_id]
+              properties:
+                grant_type: {type: string, enum: [password, refresh_token]}
+                client_id: {type: string}
+                username: {type: string}
+                password: {type: string, format: password}
+                refresh_token: {type: string}
+                confirmation_code: {type: string}
+      responses:
+        "200": {description: Токены выданы, content: {application/json: {schema: {$ref: "#/components/schemas/TokenSet"}}}}
+        "400": {$ref: "#/components/responses/OAuthError"}
+        "401": {$ref: "#/components/responses/OAuthError"}
+        "429": {description: Слишком много попыток}
+        "503": {description: Сервис временно недоступен}
+  /oidc/introspect:
+    post:
+      operationId: validateToken
+      x-scenarios: [S1, S2, S3, S4]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string}
+                confirmation_code: {type: string, pattern: "^[0-9]{6}$"}
+                operation: {type: string, enum: [transfer, payment]}
+      responses:
+        "200": {description: Результат проверки, content: {application/json: {schema: {$ref: "#/components/schemas/TokenInfo"}}}}
+        "401": {$ref: "#/components/responses/OAuthError"}
+        "503": {description: Сервис временно недоступен}
+  /oidc/jwks:
+    get:
+      operationId: getSigningKeys
+      x-scenarios: [S1, S2, S3, S4]
+      responses:
+        "200":
+          description: Открытые ключи подписи
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys: {type: array, items: {type: object, additionalProperties: true}}
+        "503": {description: Сервис временно недоступен}
+components:
+  schemas:
+    TokenSet:
+      type: object
+      required: [access_token, refresh_token, expires_in, token_type]
+      properties:
+        access_token: {type: string}
+        refresh_token: {type: string}
+        expires_in: {type: integer}
+        token_type: {type: string, enum: [Bearer]}
+    TokenInfo:
+      type: object
+      required: [active]
+      properties:
+        active: {type: boolean}
+        sub: {type: string, format: uuid}
+        roles: {type: array, items: {type: string}}
+        exp: {type: integer, format: int64}
+        confirmation_token: {type: string, description: Короткоживущий подписанный токен подтверждения финансовой операции}
+    OAuthProblem:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+        error_description: {type: string}
+  responses:
+    OAuthError: {description: Ошибка OAuth, content: {application/json: {schema: {$ref: "#/components/schemas/OAuthProblem"}}}}

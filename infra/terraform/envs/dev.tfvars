@@ -1,0 +1,14 @@
+environment                  = "dev"
+cloud_id                     = "replace-with-cloud-id"
+folder_id                    = "replace-with-dev-folder-id"
+zones                        = ["ru-central1-a"]
+subnet_cidrs                 = [["10.10.0.0/24"]]
+kubernetes_version           = "1.30"
+node_count_per_zone          = 1
+node_cores                   = 8
+node_memory_gb               = 16
+node_disk_gb                 = 128
+postgres_disk_gb             = 128
+operational_postgres_disk_gb = 64
+clickhouse_disk_gb           = 128
+kafka_disk_gb                = 64
